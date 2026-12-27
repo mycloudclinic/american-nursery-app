@@ -1,32 +1,51 @@
 import type { Metadata, Viewport } from 'next';
-import { Outfit } from 'next/font/google';
+import { Open_Sans, Barlow } from 'next/font/google';
+import { SessionProvider } from '@/components/providers/SessionProvider';
+import { CartProvider } from '@/components/cart/CartContext';
+import { PWAInstallPrompt, PWAStatusIndicator } from '@/components/pwa/PWAInstallPrompt';
+import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 
-const outfit = Outfit({ 
+// Open Sans will be our default paragraph/body font. Using next/font to self-host
+// for performance and to avoid layout shift. We expose it as a CSS variable to
+// integrate with Tailwind's font stacks.
+const openSans = Open_Sans({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-outfit',
+  variable: '--font-open-sans',
+  weight: ['400', '500', '600', '700'],
+});
+
+// Barlow — clean geometric sans-serif used for nav, headings, and UI labels.
+// Matches the Delfino Farms aesthetic.
+const barlow = Barlow({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-barlow',
+  weight: ['400', '500', '600', '700'],
 });
 
 export const metadata: Metadata = {
   title: {
-    default: 'Garden Center PWA',
-    template: '%s | Garden Center PWA',
+    default: 'Twinbrook Farms',
+    template: '%s | Twinbrook Farms',
   },
-  description: 'Professional garden center management system with e-commerce and inventory management',
+  description: 'Professional nursery and garden center with premium plants, trees, and landscaping supplies',
   keywords: [
-    'garden center',
-    'plants',
+    'twinbrook farms',
     'nursery',
-    'gardening',
+    'plants',
+    'trees',
+    'shrubs',
+    'perennials',
     'landscaping',
-    'inventory management',
-    'e-commerce',
-    'PWA',
+    'garden center',
+    'farm',
+    'wholesale plants',
   ],
-  authors: [{ name: 'Garden Center PWA Team' }],
-  creator: 'Garden Center PWA',
-  publisher: 'Garden Center PWA',
+  authors: [{ name: 'Twinbrook Farms' }],
+  creator: 'Twinbrook Farms',
+  publisher: 'Twinbrook Farms',
   formatDetection: {
     email: false,
     address: false,
@@ -40,22 +59,22 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: '/',
-    title: 'Garden Center PWA',
-    description: 'Professional garden center management system with e-commerce and inventory management',
-    siteName: 'Garden Center PWA',
+    title: 'Twinbrook Farms',
+    description: 'Professional nursery and garden center with premium plants, trees, and landscaping supplies',
+    siteName: 'Twinbrook Farms',
     images: [
       {
         url: '/images/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Garden Center PWA',
+        alt: 'Twinbrook Farms',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Garden Center PWA',
-    description: 'Professional garden center management system with e-commerce and inventory management',
+    title: 'Twinbrook Farms',
+    description: 'Professional nursery and garden center with premium plants, trees, and landscaping supplies',
     images: ['/images/twitter-image.png'],
   },
   robots: {
@@ -90,9 +109,9 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Garden Center PWA',
+    title: 'Twinbrook Farms',
   },
-  applicationName: 'Garden Center PWA',
+  applicationName: 'Twinbrook Farms',
   verification: {
     google: 'your-google-verification-code',
     // Add other verification codes as needed
@@ -162,7 +181,7 @@ export default function RootLayout({
         {/* Referrer policy */}
         <meta name="referrer" content="strict-origin-when-cross-origin" />
       </head>
-      <body className={`${outfit.variable} ${outfit.className} font-sans antialiased`}>
+      <body className={`${openSans.variable} ${barlow.variable} ${openSans.className} font-sans antialiased`}>
         {/* Skip to main content for accessibility */}
         <a 
           href="#main-content" 
@@ -172,8 +191,15 @@ export default function RootLayout({
         </a>
         
         {/* Main application wrapper */}
-        <div id="__next" className="min-h-screen bg-system-background">
-          {children}
+        <div id="__next" className="min-h-screen bg-system-background pwa-app optimized-text">
+          <SessionProvider>
+            <CartProvider>
+              {children}
+              <PWAInstallPrompt />
+              <PWAStatusIndicator />
+              <Toaster />
+            </CartProvider>
+          </SessionProvider>
         </div>
         
         {/* Service worker registration script */}

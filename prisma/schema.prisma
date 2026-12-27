@@ -1,7 +1,3 @@
-// Garden Center PWA Database Schema
-// This schema defines all the models for a comprehensive garden center management system
-// Following PostgreSQL best practices and Prisma conventions
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -11,25 +7,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// =====================================
-// USER MANAGEMENT & AUTHENTICATION
-// =====================================
-
 model Account {
   id                String  @id @default(cuid())
   userId            String
   type              String
   provider          String
   providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
+  refresh_token     String?
+  access_token      String?
   expires_at        Int?
   token_type        String?
   scope             String?
-  id_token          String? @db.Text
+  id_token          String?
   session_state     String?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
   @@map("accounts")
@@ -46,74 +37,64 @@ model Session {
 }
 
 model User {
-  id                    String                 @id @default(cuid())
-  email                 String                 @unique
-  emailVerified         DateTime?
-  name                  String?
-  image                 String?
-  hashedPassword        String?
-  role                  UserRole               @default(CUSTOMER)
-  isActive              Boolean                @default(true)
-  createdAt             DateTime               @default(now())
-  updatedAt             DateTime               @updatedAt
-  
-  // Customer-specific fields
-  phone                 String?
-  dateOfBirth           DateTime?
-  preferredContactMethod ContactMethod         @default(EMAIL)
-  loyaltyPoints         Int                    @default(0)
-  totalSpent            Decimal                @default(0) @db.Decimal(10, 2)
-  
-  // Business customer fields (for wholesale)
-  businessName          String?
-  businessType          BusinessType?
-  taxId                 String?
-  businessLicense       String?
-  businessYearsOperation Int?                  // Years in business
-  expectedMonthlyVolume Decimal?               @db.Decimal(10, 2)
-  
-  // Wholesale application and approval
-  wholesaleStatus       WholesaleStatus        @default(NOT_APPLIED)
-  wholesaleAppliedAt    DateTime?
-  wholesaleApprovedAt   DateTime?
-  wholesaleApprovedBy   String?                // Staff member ID who approved
-  approvedBy            User?                  @relation("WholesaleApprover", fields: [wholesaleApprovedBy], references: [id])
-  wholesaleNotes        String?                // Internal notes about wholesale account
-  
-  // Wholesale pricing and terms
-  wholesaleDiscount     Decimal?               @db.Decimal(5, 2) // Percentage discount
-  creditLimit           Decimal?               @db.Decimal(10, 2)
-  paymentTerms          Int?                   // Days for payment
-  accountManagerId      String?                // Assigned wholesale account manager
-  
-  // Staff-specific fields
-  employeeId            String?                // Internal employee ID
-  department            String?                // Which department they work in
-  hireDate              DateTime?
-  permissions           Json?                  // Detailed permissions object
-  
-  // Address information
-  addresses             Address[]
-  
-  // Relations
-  accounts              Account[]
-  sessions              Session[]
-  orders                Order[]
-  cartItems             CartItem[]
-  wishlistItems         WishlistItem[]
-  reviews               Review[]
-  consultations         Consultation[]
-  loyaltyTransactions   LoyaltyTransaction[]
-  notifications         Notification[]
-  plantIdentifications  PlantIdentification[]
-  
-  // Staff relations (if user is staff)
-  managedInventory      InventoryItem[]        @relation("InventoryManager")
-  assignedOrders        Order[]                @relation("AssignedStaff")
-  deliveries            Delivery[]             @relation("DeliveryDriver")
-  accountManager        User?                  @relation("AccountManager", fields: [accountManagerId], references: [id])
-  managedWholesaleAccounts User[]              @relation("AccountManager")
-  approvedWholesaleAccounts User[]             @relation("WholesaleApprover")
+  id                        String                @id @default(cuid())
+  email                     String                @unique
+  emailVerified             DateTime?
+  name                      String?
+  image                     String?
+  hashedPassword            String?
+  role                      UserRole              @default(CUSTOMER)
+  isActive                  Boolean               @default(true)
+  createdAt                 DateTime              @default(now())
+  updatedAt                 DateTime              @updatedAt
+  phone                     String?
+  dateOfBirth               DateTime?
+  preferredContactMethod    ContactMethod         @default(EMAIL)
+  loyaltyPoints             Int                   @default(0)
+  totalSpent                Decimal               @default(0) @db.Decimal(10, 2)
+  businessName              String?
+  businessType              BusinessType?
+  taxId                     String?
+  wholesaleDiscount         Decimal?              @db.Decimal(5, 2)
+  creditLimit               Decimal?              @db.Decimal(10, 2)
+  paymentTerms              Int?
+  accountManagerId          String?
+  businessLicense           String?
+  businessYearsOperation    Int?
+  department                String?
+  employeeId                String?
+  expectedMonthlyVolume     Decimal?              @db.Decimal(10, 2)
+  hireDate                  DateTime?
+  permissions               Json?
+  wholesaleAppliedAt        DateTime?
+  wholesaleApprovedAt       DateTime?
+  wholesaleApprovedBy       String?
+  wholesaleNotes            String?
+  wholesaleStatus           WholesaleStatus       @default(NOT_APPLIED)
+  accounts                  Account[]
+  addresses                 Address[]
+  cartItems                 CartItem[]
+  consultations             Consultation[]
+  deliveries                Delivery[]            @relation("DeliveryDriver")
+  managedInventory          InventoryItem[]       @relation("InventoryManager")
+  loyaltyTransactions       LoyaltyTransaction[]
+  notifications             Notification[]
+  assignedOrders            Order[]               @relation("AssignedStaff")
+  orders                    Order[]
+  plantIdentifications      PlantIdentification[]
+  reviews                   Review[]
+  sessions                  Session[]
+  managedSuppliers          Supplier[]            @relation("SupplierAccountManager")
+  accountManager            User?                 @relation("AccountManager", fields: [accountManagerId], references: [id])
+  managedWholesaleAccounts  User[]                @relation("AccountManager")
+  approvedBy                User?                 @relation("WholesaleApprover", fields: [wholesaleApprovedBy], references: [id])
+  approvedWholesaleAccounts User[]                @relation("WholesaleApprover")
+  wishlistItems             WishlistItem[]
+  shifts                    Shift[]               @relation("EmployeeShifts")
+  timeCards                 TimeCard[]            @relation("EmployeeTimeCards")
+  assignedTasks             Task[]                @relation("AssignedTasks")
+  createdTasks              Task[]                @relation("CreatedTasks")
+  taskComments              TaskComment[]
 
   @@map("users")
 }
@@ -128,176 +109,163 @@ model VerificationToken {
 }
 
 model Address {
-  id           String      @id @default(cuid())
-  userId       String
-  type         AddressType @default(SHIPPING)
-  firstName    String
-  lastName     String
-  company      String?
-  street1      String
-  street2      String?
-  city         String
-  state        String
-  zipCode      String
-  country      String      @default("US")
-  phone        String?
-  isDefault    Boolean     @default(false)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  
-  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  orders       Order[]     @relation("ShippingAddress")
-  billingOrders Order[]    @relation("BillingAddress")
+  id            String      @id @default(cuid())
+  userId        String
+  type          AddressType @default(SHIPPING)
+  firstName     String
+  lastName      String
+  company       String?
+  street1       String
+  street2       String?
+  city          String
+  state         String
+  zipCode       String
+  country       String      @default("US")
+  phone         String?
+  isDefault     Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  billingOrders Order[]     @relation("BillingAddress")
+  orders        Order[]     @relation("ShippingAddress")
 
   @@map("addresses")
 }
 
-// =====================================
-// PRODUCT CATALOG MANAGEMENT
-// =====================================
-
 model Category {
-  id            String     @id @default(cuid())
-  name          String
-  slug          String     @unique
-  description   String?
-  image         String?
-  parentId      String?
-  sortOrder     Int        @default(0)
-  isActive      Boolean    @default(true)
-  seoTitle      String?
+  id             String     @id @default(cuid())
+  name           String
+  slug           String     @unique
+  description    String?
+  image          String?
+  parentId       String?
+  sortOrder      Int        @default(0)
+  isActive       Boolean    @default(true)
+  seoTitle       String?
   seoDescription String?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
-  
-  parent        Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
-  children      Category[] @relation("CategoryHierarchy")
-  products      Product[]
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  parent         Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children       Category[] @relation("CategoryHierarchy")
+  products       Product[]
 
   @@map("categories")
 }
 
 model Product {
-  id                String              @id @default(cuid())
-  name              String
-  slug              String              @unique
-  description       String?
-  shortDescription  String?
-  sku               String              @unique
-  barcode           String?
-  
-  // Pricing
-  price             Decimal             @db.Decimal(10, 2)
-  salePrice         Decimal?            @db.Decimal(10, 2)
-  wholesalePrice    Decimal?            @db.Decimal(10, 2)
-  cost              Decimal?            @db.Decimal(10, 2)
-  
-  // Physical attributes
-  weight            Decimal?            @db.Decimal(8, 3) // in pounds
-  dimensions        String?             // "L x W x H"
-  
-  // Plant-specific attributes
-  plantType         PlantType?
-  sunRequirement    SunRequirement?
-  waterRequirement  WaterRequirement?
-  soilType          SoilType?
-  hardinessZone     String?
-  bloomTime         String?
-  matureSize        String?
-  plantSpacing      String?
-  plantDepth        String?
-  
-  // Care instructions
-  careInstructions  String?             @db.Text
-  plantingTips      String?             @db.Text
-  
-  // Product status and visibility
-  status            ProductStatus       @default(DRAFT)
-  isActive          Boolean             @default(true)
-  isFeatured        Boolean             @default(false)
-  isDigital         Boolean             @default(false)
-  requiresShipping  Boolean             @default(true)
-  
-  // SEO and metadata
-  seoTitle          String?
-  seoDescription    String?
-  metaKeywords      String?
-  
-  // Timestamps
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @updatedAt
-  publishedAt       DateTime?
-  
-  // Relations
-  categoryId        String
-  category          Category            @relation(fields: [categoryId], references: [id])
-  images            ProductImage[]
-  variants          ProductVariant[]
-  inventory         InventoryItem[]
-  orderItems        OrderItem[]
-  cartItems         CartItem[]
-  wishlistItems     WishlistItem[]
-  reviews           Review[]
-  tags              ProductTag[]
-  relatedProducts   ProductRelation[]   @relation("MainProduct")
-  relatedTo         ProductRelation[]   @relation("RelatedProduct")
-  mortalityLogs     MortalityLog[]
-  plantIdentifications PlantIdentification[]
-  speciesMappings   PlantSpeciesMapping[]
-  purchaseOrderItems PurchaseOrderItem[]
+  id                       String                @id @default(cuid())
+  name                     String
+  slug                     String                @unique
+  description              String?
+  shortDescription         String?
+  sku                      String                @unique
+  barcode                  String?
+  sizeLabel                String?
+  price                    Decimal               @db.Decimal(10, 2)
+  wholesalePrice           Decimal?              @db.Decimal(10, 2)
+  cost                     Decimal?              @db.Decimal(10, 2)
+  weight                   Decimal?              @db.Decimal(8, 3)
+  dimensions               String?
+  plantType                PlantType?
+  sunRequirement           SunRequirement?
+  waterRequirement         WaterRequirement?
+  soilType                 SoilType?
+  hardinessZone            String?
+  bloomTime                String?
+  matureSize               String?
+  plantSpacing             String?
+  plantDepth               String?
+  careInstructions         String?
+  plantingTips             String?
+  status                   ProductStatus         @default(DRAFT)
+  isActive                 Boolean               @default(true)
+  isFeatured               Boolean               @default(false)
+  isDigital                Boolean               @default(false)
+  requiresShipping         Boolean               @default(true)
+  seoTitle                 String?
+  seoDescription           String?
+  metaKeywords             String?
+  createdAt                DateTime              @default(now())
+  updatedAt                DateTime              @updatedAt
+  publishedAt              DateTime?
+  categoryId               String
+  minQuantityWholesale     Int?                  @default(1)
+  priceValidUntil          DateTime?
+  retailPrice              Decimal               @db.Decimal(10, 2)
+  retailSalePrice          Decimal?              @db.Decimal(10, 2)
+  wholesaleDiscountPercent Decimal?              @db.Decimal(5, 2)
+  wholesaleSalePrice       Decimal?              @db.Decimal(10, 2)
+  supplierId               String?
+  cartItems                CartItem[]
+  inventory                InventoryItem[]
+  mortalityLogs            MortalityLog[]
+  orderItems               OrderItem[]
+  plantIdentifications     PlantIdentification[]
+  speciesMappings          PlantSpeciesMapping[]
+  images                   ProductImage[]
+  relatedProducts          ProductRelation[]     @relation("MainProduct")
+  relatedTo                ProductRelation[]     @relation("RelatedProduct")
+  tags                     ProductTag[]
+  variants                 ProductVariant[]
+  category                 Category              @relation(fields: [categoryId], references: [id])
+  supplier                 Supplier?             @relation("ProductSupplier", fields: [supplierId], references: [id])
+  purchaseOrderItems       PurchaseOrderItem[]
+  reviews                  Review[]
+  wishlistItems            WishlistItem[]
 
   @@map("products")
 }
 
 model ProductVariant {
-  id            String          @id @default(cuid())
-  productId     String
-  name          String          // e.g., "Small Pot", "Large", "Red"
-  sku           String          @unique
-  price         Decimal?        @db.Decimal(10, 2)
-  salePrice     Decimal?        @db.Decimal(10, 2)
-  weight        Decimal?        @db.Decimal(8, 3)
-  dimensions    String?
-  sortOrder     Int             @default(0)
-  isActive      Boolean         @default(true)
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  
-  product       Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  inventory     InventoryItem[]
-  orderItems    OrderItem[]
-  cartItems     CartItem[]
-  attributes    VariantAttribute[]
-  mortalityLogs MortalityLog[]
+  id                   String                @id @default(cuid())
+  productId            String
+  name                 String
+  sku                  String                @unique
+  price                Decimal?              @db.Decimal(10, 2)
+  salePrice            Decimal?              @db.Decimal(10, 2)
+  weight               Decimal?              @db.Decimal(8, 3)
+  dimensions           String?
+  sortOrder            Int                   @default(0)
+  isActive             Boolean               @default(true)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  retailPrice          Decimal?              @db.Decimal(10, 2)
+  retailSalePrice      Decimal?              @db.Decimal(10, 2)
+  wholesalePrice       Decimal?              @db.Decimal(10, 2)
+  wholesaleSalePrice   Decimal?              @db.Decimal(10, 2)
+  cartItems            CartItem[]
+  inventory            InventoryItem[]
+  mortalityLogs        MortalityLog[]
+  orderItems           OrderItem[]
   plantIdentifications PlantIdentification[]
-  speciesMappings PlantSpeciesMapping[]
-  purchaseOrderItems PurchaseOrderItem[]
+  speciesMappings      PlantSpeciesMapping[]
+  product              Product               @relation(fields: [productId], references: [id], onDelete: Cascade)
+  purchaseOrderItems   PurchaseOrderItem[]
+  attributes           VariantAttribute[]
 
   @@map("product_variants")
 }
 
 model VariantAttribute {
-  id          String         @id @default(cuid())
-  variantId   String
-  name        String         // e.g., "Size", "Color", "Pot Type"
-  value       String         // e.g., "Large", "Red", "Ceramic"
-  
-  variant     ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  id        String         @id @default(cuid())
+  variantId String
+  name      String
+  value     String
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
 
   @@unique([variantId, name])
   @@map("variant_attributes")
 }
 
 model ProductImage {
-  id          String   @id @default(cuid())
-  productId   String
-  url         String
-  alt         String?
-  sortOrder   Int      @default(0)
-  isPrimary   Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  
-  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  id        String   @id @default(cuid())
+  productId String
+  url       String
+  alt       String?
+  sortOrder Int      @default(0)
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@map("product_images")
 }
@@ -307,7 +275,6 @@ model ProductTag {
   productId String
   tag       String
   createdAt DateTime @default(now())
-  
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@unique([productId, tag])
@@ -315,131 +282,90 @@ model ProductTag {
 }
 
 model ProductRelation {
-  id              String      @id @default(cuid())
-  productId       String
+  id               String       @id @default(cuid())
+  productId        String
   relatedProductId String
-  relationType    RelationType @default(RELATED)
-  createdAt       DateTime    @default(now())
-  
-  product         Product     @relation("MainProduct", fields: [productId], references: [id], onDelete: Cascade)
-  relatedProduct  Product     @relation("RelatedProduct", fields: [relatedProductId], references: [id], onDelete: Cascade)
+  relationType     RelationType @default(RELATED)
+  createdAt        DateTime     @default(now())
+  product          Product      @relation("MainProduct", fields: [productId], references: [id], onDelete: Cascade)
+  relatedProduct   Product      @relation("RelatedProduct", fields: [relatedProductId], references: [id], onDelete: Cascade)
 
   @@unique([productId, relatedProductId])
   @@map("product_relations")
 }
 
-// =====================================
-// PLANT MORTALITY & LIFECYCLE TRACKING
-// =====================================
-
 model PlantLifecycle {
   id              String            @id @default(cuid())
-  inventoryItemId String
-  
-  // Lifecycle tracking
+  inventoryItemId String            @unique
   receivedDate    DateTime          @default(now())
-  daysInYard      Int               @default(0) // Calculated field
+  daysInYard      Int               @default(0)
   healthStatus    PlantHealthStatus @default(EXCELLENT)
   lastInspection  DateTime?
   nextInspection  DateTime?
-  
-  // Mortality tracking
   isAlive         Boolean           @default(true)
   deathDate       DateTime?
   deathReason     DeathReason?
   mortalityNotes  String?
-  
-  // Care tracking
   lastWatered     DateTime?
   lastFertilized  DateTime?
   lastTrimmed     DateTime?
   careNotes       String?
-  
-  // Alert settings
-  alertThreshold  Int               @default(90) // Days before alert
+  alertThreshold  Int               @default(90)
   needsAttention  Boolean           @default(false)
-  markedForSale   Boolean           @default(false) // Markdown flag
-  
+  markedForSale   Boolean           @default(false)
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
-  
   inventoryItem   InventoryItem     @relation(fields: [inventoryItemId], references: [id])
 
-  @@unique([inventoryItemId])
   @@map("plant_lifecycles")
 }
 
 model MortalityLog {
-  id              String        @id @default(cuid())
-  inventoryItemId String
-  productId       String
-  variantId       String?
-  
-  // Death details
-  deathDate       DateTime      @default(now())
-  reason          DeathReason
-  quantity        Int           @default(1)
-  location        String?
-  
-  // Financial impact
-  unitCost        Decimal?      @db.Decimal(10, 2)
-  totalLoss       Decimal?      @db.Decimal(10, 2)
-  
-  // Analysis
-  daysInInventory Int?
-  season          String?       // Spring, Summer, Fall, Winter
+  id                String          @id @default(cuid())
+  inventoryItemId   String
+  productId         String
+  variantId         String?
+  deathDate         DateTime        @default(now())
+  reason            DeathReason
+  quantity          Int             @default(1)
+  location          String?
+  unitCost          Decimal?        @db.Decimal(10, 2)
+  totalLoss         Decimal?        @db.Decimal(10, 2)
+  daysInInventory   Int?
+  season            String?
   weatherConditions String?
-  
-  notes           String?
-  reportedBy      String?       // Staff member ID
-  
-  createdAt       DateTime      @default(now())
-  
-  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id])
-  product         Product       @relation(fields: [productId], references: [id])
-  variant         ProductVariant? @relation(fields: [variantId], references: [id])
+  notes             String?
+  reportedBy        String?
+  createdAt         DateTime        @default(now())
+  inventoryItem     InventoryItem   @relation(fields: [inventoryItemId], references: [id])
+  product           Product         @relation(fields: [productId], references: [id])
+  variant           ProductVariant? @relation(fields: [variantId], references: [id])
 
   @@map("mortality_logs")
 }
 
-// =====================================
-// AI PLANT RECOGNITION SYSTEM
-// =====================================
-
 model PlantIdentification {
-  id              String                    @id @default(cuid())
-  
-  // Image and recognition data
-  imageUrl        String
-  imageHash       String?                   // For duplicate detection
-  
-  // AI Results
-  identifiedSpecies String?                 // Scientific name from AI
-  commonName      String?                   // Common name from AI
-  confidence      Decimal                   @db.Decimal(5, 4) // 0.0000 to 1.0000
-  alternativeResults Json?                  // Other possible matches
-  
-  // User and context
-  identifiedBy    String?                   // User ID who scanned
-  location        String?                   // Where in garden center
-  
-  // Product mapping
-  mappedProductId String?                   // Our product match
-  mappedVariantId String?                   // Specific variant match
-  mappingConfidence Decimal?                @db.Decimal(5, 4)
-  manuallyVerified Boolean                  @default(false)
-  
-  // Usage tracking
-  resultViewed    Boolean                   @default(false)
-  addedToCart     Boolean                   @default(false)
-  purchased       Boolean                   @default(false)
-  
-  createdAt       DateTime                  @default(now())
-  updatedAt       DateTime                  @updatedAt
-  
-  user            User?                     @relation(fields: [identifiedBy], references: [id])
-  mappedProduct   Product?                  @relation(fields: [mappedProductId], references: [id])
-  mappedVariant   ProductVariant?           @relation(fields: [mappedVariantId], references: [id])
+  id                 String          @id @default(cuid())
+  imageUrl           String
+  imageHash          String?
+  identifiedSpecies  String?
+  commonName         String?
+  confidence         Decimal         @db.Decimal(5, 4)
+  alternativeResults Json?
+  identifiedBy       String?
+  location           String?
+  mappedProductId    String?
+  mappedVariantId    String?
+  mappingConfidence  Decimal?        @db.Decimal(5, 4)
+  manuallyVerified   Boolean         @default(false)
+  resultViewed       Boolean         @default(false)
+  addedToCart        Boolean         @default(false)
+  purchased          Boolean         @default(false)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  user               User?           @relation(fields: [identifiedBy], references: [id])
+  mappedProduct      Product?        @relation(fields: [mappedProductId], references: [id])
+  mappedVariant      ProductVariant? @relation(fields: [mappedVariantId], references: [id])
 
   @@index([identifiedSpecies])
   @@index([confidence])
@@ -447,157 +373,110 @@ model PlantIdentification {
 }
 
 model PlantSpeciesMapping {
-  id                String   @id @default(cuid())
-  
-  // AI species data
-  scientificName    String
-  commonNames       String[] // Array of common names
-  
-  // Our product mapping
-  productId         String
-  variantId         String?
-  
-  // Mapping confidence and verification
-  confidence        Decimal  @db.Decimal(5, 4)
-  manuallyVerified  Boolean  @default(false)
-  verifiedBy        String?  // Staff member who verified
-  verifiedAt        DateTime?
-  
-  // Usage statistics
-  identificationCount Int    @default(0)
-  successfulMatches   Int    @default(0)
-  
-  notes             String?
-  isActive          Boolean  @default(true)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-  
-  product           Product  @relation(fields: [productId], references: [id])
-  variant           ProductVariant? @relation(fields: [variantId], references: [id])
+  id                  String          @id @default(cuid())
+  scientificName      String
+  commonNames         String[]
+  productId           String
+  variantId           String?
+  confidence          Decimal         @db.Decimal(5, 4)
+  manuallyVerified    Boolean         @default(false)
+  verifiedBy          String?
+  verifiedAt          DateTime?
+  identificationCount Int             @default(0)
+  successfulMatches   Int             @default(0)
+  notes               String?
+  isActive            Boolean         @default(true)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  product             Product         @relation(fields: [productId], references: [id])
+  variant             ProductVariant? @relation(fields: [variantId], references: [id])
 
   @@unique([scientificName, productId, variantId])
   @@index([scientificName])
   @@map("plant_species_mappings")
 }
 
-// =====================================
-// PROCUREMENT & GROWER MANAGEMENT
-// =====================================
-
 model PurchaseOrder {
-  id              String              @id @default(cuid())
-  poNumber        String              @unique
-  supplierId      String
-  
-  // Order details
-  status          PurchaseOrderStatus @default(DRAFT)
-  orderDate       DateTime            @default(now())
-  expectedDate    DateTime?
-  receivedDate    DateTime?
-  
-  // Pricing
-  subtotal        Decimal             @db.Decimal(10, 2)
-  taxAmount       Decimal             @default(0) @db.Decimal(10, 2)
-  shippingAmount  Decimal             @default(0) @db.Decimal(10, 2)
-  total           Decimal             @db.Decimal(10, 2)
-  
-  // Payment
-  paymentTerms    Int?                // Days
-  paymentStatus   PurchasePaymentStatus @default(PENDING)
-  invoiceNumber   String?
-  paidDate        DateTime?
-  
-  notes           String?
-  createdBy       String?             // Staff member ID
-  receivedBy      String?             // Staff member ID
-  
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
-  
-  supplier        Supplier            @relation(fields: [supplierId], references: [id])
-  items           PurchaseOrderItem[]
+  id             String                @id @default(cuid())
+  poNumber       String                @unique
+  supplierId     String
+  status         PurchaseOrderStatus   @default(DRAFT)
+  orderDate      DateTime              @default(now())
+  expectedDate   DateTime?
+  receivedDate   DateTime?
+  subtotal       Decimal               @db.Decimal(10, 2)
+  taxAmount      Decimal               @default(0) @db.Decimal(10, 2)
+  shippingAmount Decimal               @default(0) @db.Decimal(10, 2)
+  total          Decimal               @db.Decimal(10, 2)
+  paymentTerms   Int?
+  paymentStatus  PurchasePaymentStatus @default(PENDING)
+  invoiceNumber  String?
+  paidDate       DateTime?
+  notes          String?
+  createdBy      String?
+  receivedBy     String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  items          PurchaseOrderItem[]
+  supplier       Supplier              @relation(fields: [supplierId], references: [id])
 
   @@map("purchase_orders")
 }
 
 model PurchaseOrderItem {
-  id                String        @id @default(cuid())
-  purchaseOrderId   String
-  productId         String
-  variantId         String?
-  
-  // Order details
-  quantity          Int
-  unitCost          Decimal       @db.Decimal(10, 2)
-  totalCost         Decimal       @db.Decimal(10, 2)
-  
-  // Receiving details
-  quantityReceived  Int           @default(0)
-  quantityDamaged   Int           @default(0)
-  receivedDate      DateTime?
-  
-  // Quality notes
-  qualityNotes      String?
-  condition         ItemCondition @default(EXCELLENT)
-  
-  createdAt         DateTime      @default(now())
-  
-  purchaseOrder     PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
-  product           Product       @relation(fields: [productId], references: [id])
-  variant           ProductVariant? @relation(fields: [variantId], references: [id])
+  id               String          @id @default(cuid())
+  purchaseOrderId  String
+  productId        String
+  variantId        String?
+  quantity         Int
+  unitCost         Decimal         @db.Decimal(10, 2)
+  totalCost        Decimal         @db.Decimal(10, 2)
+  quantityReceived Int             @default(0)
+  quantityDamaged  Int             @default(0)
+  receivedDate     DateTime?
+  qualityNotes     String?
+  condition        ItemCondition   @default(EXCELLENT)
+  internalSku      String?
+  externalSku      String?
+  createdAt        DateTime        @default(now())
+  product          Product         @relation(fields: [productId], references: [id])
+  purchaseOrder    PurchaseOrder   @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  variant          ProductVariant? @relation(fields: [variantId], references: [id])
 
   @@map("purchase_order_items")
 }
 
-// =====================================
-// INVENTORY MANAGEMENT (Enhanced)
-// =====================================
-
 model InventoryItem {
-  id                String            @id @default(cuid())
-  productId         String
-  variantId         String?
-  
-  // Stock levels
-  quantity          Int               @default(0)
-  reservedQuantity  Int               @default(0) // Items in carts but not ordered
-  reorderLevel      Int               @default(10)
-  reorderQuantity   Int               @default(50)
-  
-  // Location tracking
-  location          String?           // Greenhouse A, Section B, etc.
-  zone              String?           // Indoor, Outdoor, Greenhouse
-  
-  // Supplier information
-  supplierId        String?
-  supplierSku       String?
-  lastRestockedAt   DateTime?
-  nextRestockDate   DateTime?
-  
-  // Cost tracking
-  unitCost          Decimal?          @db.Decimal(10, 2)
-  totalValue        Decimal?          @db.Decimal(10, 2)
-  
-  // Quality and condition
-  condition         ItemCondition     @default(EXCELLENT)
-  expirationDate    DateTime?         // For perishable items
-  lotNumber         String?
-  
-  // Management
-  managerId         String?
-  isActive          Boolean           @default(true)
-  notes             String?
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
-  
-  // Relations
-  product           Product           @relation(fields: [productId], references: [id])
-  variant           ProductVariant?   @relation(fields: [variantId], references: [id])
-  supplier          Supplier?         @relation(fields: [supplierId], references: [id])
-  manager           User?             @relation("InventoryManager", fields: [managerId], references: [id])
-  movements         InventoryMovement[]
-  lifecycle         PlantLifecycle?
-  mortalityLogs     MortalityLog[]
+  id               String              @id @default(cuid())
+  productId        String
+  variantId        String?
+  quantity         Int                 @default(0)
+  reservedQuantity Int                 @default(0)
+  reorderLevel     Int                 @default(10)
+  reorderQuantity  Int                 @default(50)
+  location         String?
+  zone             String?
+  supplierId       String?
+  supplierSku      String?
+  lastRestockedAt  DateTime?
+  nextRestockDate  DateTime?
+  unitCost         Decimal?            @db.Decimal(10, 2)
+  totalValue       Decimal?            @db.Decimal(10, 2)
+  condition        ItemCondition       @default(EXCELLENT)
+  expirationDate   DateTime?
+  lotNumber        String?
+  managerId        String?
+  isActive         Boolean             @default(true)
+  notes            String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  manager          User?               @relation("InventoryManager", fields: [managerId], references: [id])
+  product          Product             @relation(fields: [productId], references: [id])
+  supplier         Supplier?           @relation("InventorySupplier", fields: [supplierId], references: [id])
+  variant          ProductVariant?     @relation(fields: [variantId], references: [id])
+  movements        InventoryMovement[]
+  mortalityLogs    MortalityLog[]
+  lifecycle        PlantLifecycle?
 
   @@unique([productId, variantId])
   @@map("inventory_items")
@@ -609,54 +488,51 @@ model InventoryMovement {
   type            MovementType
   quantity        Int
   reason          String?
-  referenceId     String?       // Order ID, Transfer ID, etc.
-  referenceType   String?       // "order", "transfer", "adjustment"
+  referenceId     String?
+  referenceType   String?
   notes           String?
   createdAt       DateTime      @default(now())
   createdById     String?
-  
   inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id])
 
   @@map("inventory_movements")
 }
 
 model Supplier {
-  id              String          @id @default(cuid())
-  name            String
-  contactPerson   String?
-  email           String?
-  phone           String?
-  website         String?
-  
-  // Address
-  street1         String?
-  street2         String?
-  city            String?
-  state           String?
-  zipCode         String?
-  country         String?
-  
-  // Business details
-  taxId           String?
-  paymentTerms    Int?            // Days
-  leadTime        Int?            // Days
-  minimumOrder    Decimal?        @db.Decimal(10, 2)
-  
-  isActive        Boolean         @default(true)
-  rating          Int?            // 1-5 stars
-  notes           String?
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-  
-  inventory       InventoryItem[]
-  purchaseOrders  PurchaseOrder[]
+  id               String          @id @default(cuid())
+  name             String
+  contactPerson    String?
+  email            String?
+  phone            String?
+  website          String?
+  street1          String?
+  street2          String?
+  city             String?
+  state            String?
+  zipCode          String?
+  country          String          @default("US")
+  taxId            String?
+  paymentTerms     Int?
+  leadTime         Int?
+  minimumOrder     Decimal?        @db.Decimal(10, 2)
+  isActive         Boolean         @default(true)
+  rating           Decimal?        @db.Decimal(3, 2)
+  notes            String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  accountManagerId String?
+  businessLicense  String?
+  businessName     String?
+  creditLimit      Decimal?        @db.Decimal(10, 2)
+  isPreferred      Boolean         @default(false)
+  supplierType     SupplierType    @default(WHOLESALE_NURSERY)
+  inventory        InventoryItem[] @relation("InventorySupplier")
+  products         Product[]       @relation("ProductSupplier")
+  purchaseOrders   PurchaseOrder[]
+  accountManager   User?           @relation("SupplierAccountManager", fields: [accountManagerId], references: [id])
 
   @@map("suppliers")
 }
-
-// =====================================
-// SHOPPING CART & WISHLIST
-// =====================================
 
 model CartItem {
   id        String          @id @default(cuid())
@@ -664,12 +540,11 @@ model CartItem {
   productId String
   variantId String?
   quantity  Int
-  notes     String?         // Special requests
+  notes     String?
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
-  
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
 
   @@unique([userId, productId, variantId])
@@ -682,96 +557,69 @@ model WishlistItem {
   productId String
   notes     String?
   createdAt DateTime @default(now())
-  
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, productId])
   @@map("wishlist_items")
 }
 
-// =====================================
-// ORDER MANAGEMENT
-// =====================================
-
 model Order {
-  id                  String       @id @default(cuid())
-  orderNumber         String       @unique
-  userId              String
-  
-  // Order status and type
-  status              OrderStatus  @default(PENDING)
-  type                OrderType    @default(RETAIL)
-  source              OrderSource  @default(ONLINE)
-  
-  // Pricing
-  subtotal            Decimal      @db.Decimal(10, 2)
-  taxAmount           Decimal      @db.Decimal(10, 2)
-  shippingAmount      Decimal      @db.Decimal(10, 2)
-  discountAmount      Decimal      @default(0) @db.Decimal(10, 2)
-  total               Decimal      @db.Decimal(10, 2)
-  
-  // Payment
-  paymentStatus       PaymentStatus @default(PENDING)
-  paymentMethod       PaymentMethod?
-  paymentReference    String?      // Stripe payment intent ID, etc.
-  
-  // Shipping
-  shippingMethod      String?
-  estimatedDelivery   DateTime?
-  actualDelivery      DateTime?
-  trackingNumber      String?
-  
-  // Addresses
-  shippingAddressId   String?
-  billingAddressId    String?
-  
-  // Special instructions and notes
-  customerNotes       String?
-  internalNotes       String?
-  giftMessage         String?
-  isGift              Boolean      @default(false)
-  
-  // Staff assignment
-  assignedStaffId     String?
-  
-  // Timestamps
-  createdAt           DateTime     @default(now())
-  updatedAt           DateTime     @updatedAt
-  completedAt         DateTime?
-  cancelledAt         DateTime?
-  
-  // Relations
-  user                User         @relation(fields: [userId], references: [id])
-  shippingAddress     Address?     @relation("ShippingAddress", fields: [shippingAddressId], references: [id])
-  billingAddress      Address?     @relation("BillingAddress", fields: [billingAddressId], references: [id])
-  assignedStaff       User?        @relation("AssignedStaff", fields: [assignedStaffId], references: [id])
-  items               OrderItem[]
-  statusHistory       OrderStatusHistory[]
-  delivery            Delivery?
+  id                String               @id @default(cuid())
+  orderNumber       String               @unique
+  userId            String
+  status            OrderStatus          @default(PENDING)
+  type              OrderType            @default(RETAIL)
+  source            OrderSource          @default(ONLINE)
+  subtotal          Decimal              @db.Decimal(10, 2)
+  taxAmount         Decimal              @db.Decimal(10, 2)
+  shippingAmount    Decimal              @db.Decimal(10, 2)
+  discountAmount    Decimal              @default(0) @db.Decimal(10, 2)
+  total             Decimal              @db.Decimal(10, 2)
+  paymentStatus     PaymentStatus        @default(PENDING)
+  paymentMethod     PaymentMethod?
+  paymentReference  String?
+  shippingMethod    String?
+  estimatedDelivery DateTime?
+  actualDelivery    DateTime?
+  trackingNumber    String?
+  shippingAddressId String?
+  billingAddressId  String?
+  customerNotes     String?
+  internalNotes     String?
+  giftMessage       String?
+  isGift            Boolean              @default(false)
+  assignedStaffId   String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  completedAt       DateTime?
+  cancelledAt       DateTime?
+  delivery          Delivery?
+  items             OrderItem[]
+  statusHistory     OrderStatusHistory[]
+  assignedStaff     User?                @relation("AssignedStaff", fields: [assignedStaffId], references: [id])
+  billingAddress    Address?             @relation("BillingAddress", fields: [billingAddressId], references: [id])
+  shippingAddress   Address?             @relation("ShippingAddress", fields: [shippingAddressId], references: [id])
+  user              User                 @relation(fields: [userId], references: [id])
 
   @@map("orders")
 }
 
 model OrderItem {
-  id              String          @id @default(cuid())
-  orderId         String
-  productId       String
-  variantId       String?
-  quantity        Int
-  unitPrice       Decimal         @db.Decimal(10, 2)
-  totalPrice      Decimal         @db.Decimal(10, 2)
-  
-  // Snapshot data (in case product details change)
-  productName     String
-  productSku      String
-  variantName     String?
-  
-  createdAt       DateTime        @default(now())
-  
-  order           Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product         Product         @relation(fields: [productId], references: [id])
-  variant         ProductVariant? @relation(fields: [variantId], references: [id])
+  id          String          @id @default(cuid())
+  orderId     String
+  productId   String
+  variantId   String?
+  quantity    Int
+  unitPrice   Decimal         @db.Decimal(10, 2)
+  totalPrice  Decimal         @db.Decimal(10, 2)
+  productName String
+  productSku  String
+  variantName String?
+  createdAt   DateTime        @default(now())
+  order       Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product         @relation(fields: [productId], references: [id])
+  variant     ProductVariant? @relation(fields: [variantId], references: [id])
 
   @@map("order_items")
 }
@@ -782,114 +630,87 @@ model OrderStatusHistory {
   status    OrderStatus
   notes     String?
   createdAt DateTime    @default(now())
-  createdBy String?     // Staff member who updated status
-  
+  createdBy String?
   order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@map("order_status_history")
 }
 
-// =====================================
-// DELIVERY MANAGEMENT
-// =====================================
-
 model Delivery {
-  id                String        @id @default(cuid())
-  orderId           String        @unique
-  driverId          String?
-  
-  status            DeliveryStatus @default(PENDING)
-  scheduledDate     DateTime?
-  deliveredAt       DateTime?
-  
-  // Delivery details
+  id                   String         @id @default(cuid())
+  orderId              String         @unique
+  driverId             String?
+  status               DeliveryStatus @default(PENDING)
+  scheduledDate        DateTime?
+  deliveredAt          DateTime?
   deliveryInstructions String?
-  recipientName     String?
-  recipientPhone    String?
-  signatureRequired Boolean       @default(false)
-  signature         String?       // Base64 encoded signature
-  
-  // Tracking
-  estimatedArrival  DateTime?
-  actualArrival     DateTime?
-  deliveryNotes     String?
-  
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
-  
-  order             Order         @relation(fields: [orderId], references: [id])
-  driver            User?         @relation("DeliveryDriver", fields: [driverId], references: [id])
+  recipientName        String?
+  recipientPhone       String?
+  signatureRequired    Boolean        @default(false)
+  signature            String?
+  estimatedArrival     DateTime?
+  actualArrival        DateTime?
+  deliveryNotes        String?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  driver               User?          @relation("DeliveryDriver", fields: [driverId], references: [id])
+  order                Order          @relation(fields: [orderId], references: [id])
 
   @@map("deliveries")
 }
 
-// =====================================
-// CUSTOMER ENGAGEMENT
-// =====================================
-
 model Review {
-  id          String   @id @default(cuid())
-  userId      String
-  productId   String
-  rating      Int      // 1-5 stars
-  title       String?
-  comment     String?
-  isVerified  Boolean  @default(false) // Verified purchase
-  isApproved  Boolean  @default(false)
-  helpfulVotes Int     @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
-  user        User     @relation(fields: [userId], references: [id])
-  product     Product  @relation(fields: [productId], references: [id])
+  id           String   @id @default(cuid())
+  userId       String
+  productId    String
+  rating       Int
+  title        String?
+  comment      String?
+  isVerified   Boolean  @default(false)
+  isApproved   Boolean  @default(false)
+  helpfulVotes Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  product      Product  @relation(fields: [productId], references: [id])
+  user         User     @relation(fields: [userId], references: [id])
 
   @@unique([userId, productId])
   @@map("reviews")
 }
 
 model Consultation {
-  id            String            @id @default(cuid())
-  userId        String
-  type          ConsultationType
-  status        ConsultationStatus @default(REQUESTED)
-  
-  // Consultation details
-  title         String
-  description   String
-  preferredDate DateTime?
-  actualDate    DateTime?
-  duration      Int?              // Minutes
-  
-  // Location (for in-person consultations)
-  location      String?
-  
-  // Staff assignment
-  assignedStaffId String?
-  
-  notes         String?
-  followUpRequired Boolean        @default(false)
-  followUpDate  DateTime?
-  
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-  completedAt   DateTime?
-  
-  user          User              @relation(fields: [userId], references: [id])
+  id               String             @id @default(cuid())
+  userId           String
+  type             ConsultationType
+  status           ConsultationStatus @default(REQUESTED)
+  title            String
+  description      String
+  preferredDate    DateTime?
+  actualDate       DateTime?
+  duration         Int?
+  location         String?
+  assignedStaffId  String?
+  notes            String?
+  followUpRequired Boolean            @default(false)
+  followUpDate     DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  completedAt      DateTime?
+  user             User               @relation(fields: [userId], references: [id])
 
   @@map("consultations")
 }
 
 model LoyaltyTransaction {
-  id            String            @id @default(cuid())
-  userId        String
-  type          LoyaltyTransactionType
-  points        Int
-  description   String
-  referenceId   String?           // Order ID, etc.
-  expiresAt     DateTime?
-  createdAt     DateTime          @default(now())
-  
-  user          User              @relation(fields: [userId], references: [id])
+  id          String                 @id @default(cuid())
+  userId      String
+  type        LoyaltyTransactionType
+  points      Int
+  description String
+  referenceId String?
+  expiresAt   DateTime?
+  createdAt   DateTime               @default(now())
+  user        User                   @relation(fields: [userId], references: [id])
 
   @@map("loyalty_transactions")
 }
@@ -901,32 +722,39 @@ model Notification {
   title     String
   message   String
   isRead    Boolean          @default(false)
-  data      Json?            // Additional notification data
+  data      Json?
   createdAt DateTime         @default(now())
   readAt    DateTime?
-  
   user      User             @relation(fields: [userId], references: [id])
 
   @@map("notifications")
 }
 
-// =====================================
-// ENUMS
-// =====================================
+enum SupplierType {
+  WHOLESALE_NURSERY
+  LOCAL_GROWER
+  SEED_COMPANY
+  EQUIPMENT_SUPPLIER
+  SPECIALTY_GROWER
+  IMPORT_DISTRIBUTOR
+  ORGANIC_GROWER
+  NATIVE_PLANT_GROWER
+}
 
 enum UserRole {
-  // Customer roles
-  CUSTOMER                    // Primary user - browse, purchase, order history, profile, gardening resources
-  WHOLESALE_CUSTOMER          // Landscapers, contractors with special pricing
-  GUEST                       // Browse products but cannot purchase without account
-  
-  // Staff roles
-  EMPLOYEE                    // Sales Associate - view inventory, assist customers, process returns, manage pickup orders
-  ADMIN                       // Full control over app content, user management, order fulfillment, inventory, promotions, settings
-  MANAGER                     // Administrator/Manager role with full control
-  INVENTORY_MANAGER           // Manage product stock, update quantities, add products, track shipments
-  CONTENT_CREATOR            // Add/update gardening tips, plant care guides, blog posts, informational content
-  DELIVERY_DRIVER             // Manage delivery routes, update order statuses, communicate with customers
+  CUSTOMER
+  WHOLESALE_CUSTOMER
+  GUEST
+  EMPLOYEE
+  CUSTOMER_SERVICE
+  ORDER_FULFILLMENT
+  ADMIN
+  MANAGER
+  INVENTORY_MANAGER
+  ORDERING_MANAGER
+  WHOLESALE_ACCOUNT_MANAGER
+  CONTENT_CREATOR
+  DELIVERY_DRIVER
 }
 
 enum ContactMethod {
@@ -1114,10 +942,6 @@ enum NotificationType {
   LOYALTY
 }
 
-// =====================================
-// NEW ENUMS FOR ENHANCED FEATURES
-// =====================================
-
 enum PlantHealthStatus {
   EXCELLENT
   GOOD
@@ -1169,10 +993,134 @@ enum PurchasePaymentStatus {
 }
 
 enum WholesaleStatus {
-  NOT_APPLIED             // Regular customer, hasn't applied for wholesale
-  APPLICATION_PENDING     // Applied but waiting for approval
-  APPROVED               // Approved wholesale customer
-  REJECTED               // Application was rejected
-  SUSPENDED              // Wholesale privileges temporarily suspended
-  CANCELLED              // Wholesale account cancelled
+  NOT_APPLIED
+  APPLICATION_PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+  CANCELLED
+}
+
+// Staff Scheduling Models
+model Shift {
+  id            String        @id @default(cuid())
+  employeeId    String
+  date          DateTime
+  startTime     DateTime
+  endTime       DateTime
+  workArea      WorkArea
+  notes         String?
+  isRecurring   Boolean       @default(false)
+  recurringDays String?       // JSON array of days
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  createdBy     String?
+  employee      User          @relation("EmployeeShifts", fields: [employeeId], references: [id])
+  timeCards     TimeCard[]
+  tasks         Task[]
+
+  @@map("shifts")
+}
+
+model TimeCard {
+  id          String    @id @default(cuid())
+  employeeId  String
+  shiftId     String?
+  checkInTime DateTime
+  checkOutTime DateTime?
+  workArea    WorkArea
+  notes       String?
+  approved    Boolean   @default(false)
+  approvedBy  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  employee    User      @relation("EmployeeTimeCards", fields: [employeeId], references: [id])
+  shift       Shift?    @relation(fields: [shiftId], references: [id])
+
+  @@map("time_cards")
+}
+
+enum WorkArea {
+  BACK_YARD
+  FRONT_YARD
+  REGISTER
+  DELIVERY
+  FORKLIFT
+  ACCOUNTING
+  CUSTOMER_SERVICE
+  GREENHOUSE
+  LOADING_DOCK
+  OFFICE
+  PLANTING
+}
+
+// Task Management
+model Task {
+  id          String       @id @default(cuid())
+  title       String
+  description String?
+  assignedTo  String
+  assignedBy  String
+  priority    TaskPriority @default(MEDIUM)
+  status      TaskStatus   @default(TODO)
+  category    TaskCategory @default(GENERAL)
+  dueDate     DateTime?
+  completedAt DateTime?
+  workArea    WorkArea?
+  estimatedHours Decimal?  @db.Decimal(5, 2)
+  actualHours    Decimal?  @db.Decimal(5, 2)
+  relatedShiftId String?
+  tags        String?      // JSON array
+  attachments String?      // JSON array of URLs
+  notes       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  assignee    User         @relation("AssignedTasks", fields: [assignedTo], references: [id])
+  assigner    User         @relation("CreatedTasks", fields: [assignedBy], references: [id])
+  shift       Shift?       @relation(fields: [relatedShiftId], references: [id])
+  comments    TaskComment[]
+
+  @@map("tasks")
+}
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  taskId    String
+  userId    String
+  comment   String
+  createdAt DateTime @default(now())
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@map("task_comments")
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  REVIEW
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskCategory {
+  GENERAL
+  INVENTORY
+  CUSTOMER_SERVICE
+  MAINTENANCE
+  DELIVERY
+  STOCKING
+  CLEANING
+  PLANT_CARE
+  YARD_WORK
+  ORDERING
+  ADMINISTRATIVE
 }

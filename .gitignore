@@ -41,6 +41,7 @@ yarn-error.log*
 /public/sw.js.map
 /public/workbox-*.js
 /public/workbox-*.js.map
+/public/fallback-*.js
 
 # IDE files
 .vscode/
@@ -133,7 +134,6 @@ dist
 
 # Gatsby files
 .cache/
-public
 
 # Storybook build outputs
 .out
@@ -151,3 +151,9 @@ temp/
 # Garden Center specific
 /uploads
 /temp-images
+
+# Supplier price exports and seed accounts: keep out of the public repo
+/invoice_items_export.csv
+/extracted_products.csv
+/scripts/seed-users.js
+/scripts/seed-users-quick.js

@@ -171,7 +171,7 @@ export async function GET(
     }
 
     // Check if user can view this product
-    if (!product.isActive && (!session?.user || !['ADMIN', 'MANAGER', 'INVENTORY_MANAGER'].includes(session.user.role))) {
+    if (!product.isActive && (!session?.user || !['ADMIN', 'INVENTORY_MANAGER'].includes(session.user.role))) {
       return NextResponse.json(
         { error: 'Product not found' },
         { status: 404 }
@@ -208,9 +208,9 @@ export async function GET(
           isWholesalePrice: true,
         }
       : {
-          price: product.salePrice || product.price,
-          originalPrice: product.salePrice ? product.price : null,
-          salePrice: product.salePrice,
+          price: product.retailSalePrice || product.retailPrice || product.price,
+          originalPrice: product.retailSalePrice ? product.retailPrice : null,
+          salePrice: product.retailSalePrice,
           isWholesalePrice: false,
         };
 
@@ -226,7 +226,7 @@ export async function GET(
       
       // Pricing based on user role
       ...pricing,
-      cost: session?.user && ['ADMIN', 'MANAGER', 'INVENTORY_MANAGER'].includes(session.user.role) 
+      cost: session?.user && ['ADMIN', 'INVENTORY_MANAGER'].includes(session.user.role) 
         ? product.cost 
         : undefined, // Only show cost to authorized users
       
@@ -333,7 +333,7 @@ export async function PUT(
     const session = await getServerSession(authOptions);
 
     // Check authorization
-    if (!session?.user || !['ADMIN', 'MANAGER', 'INVENTORY_MANAGER'].includes(session.user.role)) {
+    if (!session?.user || !['ADMIN', 'INVENTORY_MANAGER'].includes(session.user.role)) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }

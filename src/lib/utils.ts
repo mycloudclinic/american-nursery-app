@@ -141,3 +141,25 @@ export function titleToSlug(title: string): string {
     .replace(/[\s_-]+/g, '-')
     .replace(/^-+|-+$/g, '')
 }
+
+// Server-safe absolute URL builder for internal fetches in server components
+// Uses request headers to construct the origin when running on the server
+// Returns the input path unchanged on the client (browser) so relative paths still work
+export function absoluteUrl(path: string): string {
+  if (typeof window !== 'undefined') {
+    return path
+  }
+  try {
+    // next/headers is only available on the server
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { headers } = require('next/headers') as typeof import('next/headers')
+    const h = headers()
+    const host = h.get('x-forwarded-host') || h.get('host') || 'localhost:3000'
+    const proto = h.get('x-forwarded-proto') || 'http'
+    const origin = `${proto}://${host}`
+    return `${origin}${path.startsWith('/') ? path : `/${path}`}`
+  } catch {
+    const origin = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'
+    return `${origin}${path.startsWith('/') ? path : `/${path}`}`
+  }
+}

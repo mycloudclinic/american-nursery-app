@@ -65,7 +65,18 @@ export function isCustomerRole(role: UserRole): boolean {
  * Check if a user role is a staff role
  */
 export function isStaffRole(role: UserRole): boolean {
-  return ['EMPLOYEE', 'INVENTORY_MANAGER', 'DELIVERY_DRIVER', 'CONTENT_CREATOR', 'MANAGER', 'ADMIN'].includes(role);
+  return [
+    'EMPLOYEE',
+    'CUSTOMER_SERVICE',
+    'ORDER_FULFILLMENT',
+    'INVENTORY_MANAGER',
+    'ORDERING_MANAGER',
+    'WHOLESALE_ACCOUNT_MANAGER',
+    'DELIVERY_DRIVER',
+    'CONTENT_CREATOR',
+    'MANAGER',
+    'ADMIN',
+  ].includes(role);
 }
 
 /**
@@ -79,7 +90,7 @@ export function canManageUsers(role: UserRole): boolean {
  * Check if a user role can access administrative functions
  */
 export function isAdminRole(role: UserRole): boolean {
-  return ['ADMIN', 'MANAGER'].includes(role);
+  return ['ADMIN'].includes(role);
 }
 
 /**
@@ -127,9 +138,7 @@ export function canManageSuppliers(role: UserRole): boolean {
 /**
  * Check if a user role can handle customer service
  */
-export function canHandleCustomerService(role: UserRole): boolean {
-  return hasPermission(role, 'handle_customer_service');
-}
+// removed duplicate declaration; single definition below
 
 /**
  * Check if a user role can manage pickup orders
@@ -152,9 +161,6 @@ export function canCreateContent(role: UserRole): boolean {
   return hasPermission(role, 'create_plant_guides');
 }
 
-/**
- * Check if a user role can handle customer service
- */
 export function canHandleCustomerService(role: UserRole): boolean {
   return hasPermission(role, 'handle_customer_service');
 }
@@ -231,10 +237,14 @@ export function getRoleDisplayInfo(role: UserRole) {
     WHOLESALE_CUSTOMER: { label: 'Wholesale Customer', description: 'Landscapers, contractors with special pricing', color: 'purple' },
     EMPLOYEE: { label: 'Employee/Sales Associate', description: 'View inventory, assist customers, process returns, manage pickup orders', color: 'green' },
     INVENTORY_MANAGER: { label: 'Inventory Manager', description: 'Manage stock, update quantities, add products, track shipments', color: 'emerald' },
+    MANAGER: { label: 'Manager', description: 'Broad operational control short of system-level settings', color: 'purple' },
+    ORDERING_MANAGER: { label: 'Ordering Manager', description: 'Procurement - suppliers, purchase orders, receiving, landed costs', color: 'orange' },
+    ORDER_FULFILLMENT: { label: 'Order Fulfillment', description: 'Pick/pack/ship/pickup, labels, returns', color: 'teal' },
+    WHOLESALE_ACCOUNT_MANAGER: { label: 'Wholesale Account Manager', description: 'Manage wholesale accounts, approvals, quotes/projects', color: 'indigo' },
+    CUSTOMER_SERVICE: { label: 'Customer Service', description: 'Handle support, refunds, minor edits', color: 'cyan' },
     DELIVERY_DRIVER: { label: 'Delivery Driver', description: 'Manage delivery routes, update order statuses, communicate with customers', color: 'yellow' },
     CONTENT_CREATOR: { label: 'Content Creator/Gardening Expert', description: 'Add/update gardening tips, plant care guides, blog posts, informational content', color: 'pink' },
-    MANAGER: { label: 'Administrator/Manager', description: 'Full control over app content, user management, order fulfillment, inventory, promotions, settings', color: 'red' },
-    ADMIN: { label: 'Administrator', description: 'Full control over everything', color: 'slate' },
+    ADMIN: { label: 'Administrator/Manager', description: 'Full control over app content, user management, order fulfillment, inventory, promotions, settings', color: 'red' },
   };
 
   return roleInfo[role] || { label: role, description: 'Unknown role', color: 'gray' };
@@ -313,7 +323,7 @@ export function canAccessRoute(userRole: UserRole, route: string): boolean {
   // Admin routes
   const adminRoutes = ['/admin/users', '/admin/settings', '/admin/analytics'];
   if (adminRoutes.some(adminRoute => route.startsWith(adminRoute))) {
-    return userRole === 'ADMIN';
+    return userRole === 'ADMIN' || userRole === 'MANAGER';
   }
   
   // Default deny
@@ -332,12 +342,9 @@ export function getRoleFromLevel(level: number): UserRole | null {
  * Check if user can view another user's data
  */
 export function canViewUserData(viewerRole: UserRole, targetRole: UserRole): boolean {
-  // Admin can view all
-  if (viewerRole === 'ADMIN') return true;
-  
-  // Manager can view staff and customers
-  if (viewerRole === 'MANAGER') {
-    return isRoleEqualOrHigher(viewerRole, targetRole);
+  // Admin can view everyone
+  if (viewerRole === 'ADMIN') {
+    return true;
   }
   
   // Users can view their own role level and below

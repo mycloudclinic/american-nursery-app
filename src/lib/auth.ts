@@ -2,7 +2,7 @@ import { NextAuthOptions } from 'next-auth';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
-import bcrypt from 'bcryptjs';
+import bcryptjs from 'bcryptjs';
 import { prisma } from './prisma';
 
 /**
@@ -12,6 +12,17 @@ import { prisma } from './prisma';
  */
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as any,
+  cookies: {
+    sessionToken: {
+      name: `next-auth.session-token`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production',
+      },
+    },
+  },
   providers: [
     // Credentials provider for email/password authentication
     CredentialsProvider({
@@ -50,10 +61,16 @@ export const authOptions: NextAuthOptions = {
           }
 
           // Verify password
-          const isPasswordValid = await bcrypt.compare(
-            credentials.password,
-            user.hashedPassword
-          );
+          let isPasswordValid = false;
+          try {
+            isPasswordValid = await bcryptjs.compare(credentials.password, user.hashedPassword);
+          } catch {}
+          if (!isPasswordValid) {
+            try {
+              const nativeBcrypt = await import('bcrypt');
+              isPasswordValid = await nativeBcrypt.compare(credentials.password, user.hashedPassword);
+            } catch {}
+          }
 
           if (!isPasswordValid) {
             throw new Error('Invalid credentials');
@@ -77,7 +94,7 @@ export const authOptions: NextAuthOptions = {
           };
         } catch (error) {
           console.error('Auth error:', error);
-          throw new Error('Authentication failed');
+          throw new Error('Invalid credentials');
         }
       },
     }),

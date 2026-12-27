@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
     const session = await getServerSession(authOptions);
 
     // Check authorization
-    if (!session?.user || !['ADMIN', 'MANAGER'].includes(session.user.role)) {
+    if (!session?.user || !['ADMIN'].includes(session.user.role)) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }

@@ -52,7 +52,7 @@ module.exports = {
       },
       fontFamily: {
         sans: [
-          'var(--font-outfit)',
+          'var(--font-open-sans)',
           '-apple-system',
           'BlinkMacSystemFont',
           'San Francisco',
@@ -65,7 +65,9 @@ module.exports = {
           'Arial',
           'sans-serif',
         ],
-        outfit: ['var(--font-outfit)', 'sans-serif'],
+        openSans: ['var(--font-open-sans)', 'sans-serif'],
+        heading: ['Cal Sans', 'var(--font-open-sans)', 'sans-serif'],
+        barlow: ['var(--font-barlow)', 'sans-serif'],
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -81,10 +83,15 @@ module.exports = {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: 0 },
         },
+        marquee: {
+          '0%': { transform: 'translateX(0%)' },
+          '100%': { transform: 'translateX(-50%)' },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        marquee: "marquee 30s linear infinite",
       },
     },
   },

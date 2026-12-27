@@ -15,7 +15,8 @@ const createProductSchema = z.object({
   
   // Pricing
   price: z.number().positive('Price must be positive'),
-  salePrice: z.number().positive().optional(),
+  retailPrice: z.number().positive('Retail price is required'),
+  retailSalePrice: z.number().positive().optional(),
   wholesalePrice: z.number().positive().optional(),
   cost: z.number().positive().optional(),
   
@@ -70,6 +71,14 @@ const querySchema = z.object({
   priceMax: z.string().transform(Number).pipe(z.number().min(0)).optional(),
   sortBy: z.enum(['name', 'price', 'createdAt', 'updatedAt']).default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
+  // Size filters (computed from product name)
+  sizeType: z.enum(['HEIGHT', 'CONTAINER']).optional(),
+  sizeMin: z.string().transform(Number).optional(), // feet for HEIGHT, gallons for CONTAINER
+  sizeMax: z.string().transform(Number).optional(),
+  sizeRangeFeet: z.string().optional(), // e.g. "4-5" -> min=4,max=5
+  // Tag filters
+  tag: z.string().optional(),
+  tags: z.string().optional(), // comma-separated
 });
 
 /**
@@ -98,7 +107,37 @@ export async function GET(request: NextRequest) {
       priceMax,
       sortBy,
       sortOrder,
+      sizeType,
+      sizeMin,
+      sizeMax,
+      sizeRangeFeet,
+      tag,
+      tags,
     } = querySchema.parse(queryParams);
+
+    // Resolve category parameter: allow id, slug, or name
+    let categoryFilterId: string | undefined = undefined;
+    if (category) {
+      try {
+        // Try ID directly
+        const byId = await prisma.category.findUnique({ where: { id: category } });
+        if (byId) {
+          categoryFilterId = byId.id;
+        } else {
+          // Try slug or name (case-insensitive)
+          const bySlugOrName = await prisma.category.findFirst({
+            where: {
+              OR: [
+                { slug: category },
+                { name: { equals: category, mode: 'insensitive' } },
+              ],
+            },
+            select: { id: true },
+          });
+          if (bySlugOrName) categoryFilterId = bySlugOrName.id;
+        }
+      } catch (_) {}
+    }
 
     // Build where clause for filtering
     const where: any = {
@@ -106,13 +145,29 @@ export async function GET(request: NextRequest) {
     };
 
     // Add filters
-    if (category) where.categoryId = category;
+    if (categoryFilterId) where.categoryId = categoryFilterId;
     if (plantType) where.plantType = plantType;
     if (sunRequirement) where.sunRequirement = sunRequirement;
     if (waterRequirement) where.waterRequirement = waterRequirement;
     if (soilType) where.soilType = soilType;
     if (status) where.status = status;
     if (featured !== undefined) where.isFeatured = featured;
+    
+    // Tag filtering - supports single tag or comma-separated list
+    const tagList = ((): string[] | undefined => {
+      if (tags) {
+        return tags.split(',').map(t => t.trim()).filter(Boolean);
+      }
+      if (tag) return [tag];
+      return undefined;
+    })();
+    if (tagList && tagList.length > 0) {
+      where.tags = {
+        some: {
+          OR: tagList.map(t => ({ tag: { equals: t, mode: 'insensitive' as const } })),
+        },
+      };
+    }
     
     // Search functionality
     if (search) {
@@ -146,6 +201,13 @@ export async function GET(request: NextRequest) {
               id: true,
               name: true,
               slug: true,
+            },
+          },
+          supplier: {
+            select: {
+              id: true,
+              name: true,
+              businessName: true,
             },
           },
           images: {
@@ -192,8 +254,60 @@ export async function GET(request: NextRequest) {
       prisma.product.count({ where }),
     ]);
 
+    // Helper to parse size from name (height in feet or container gallons)
+    const parseSizeFromName = (name: string) => {
+      const result: any = { token: null, type: null };
+      const n = name.toLowerCase();
+      // Height like 7-8', 4 – 5 ft, 18"
+      const heightRange = n.match(/(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*(?:'|ft|feet)/);
+      if (heightRange) {
+        result.type = 'HEIGHT';
+        result.token = `${heightRange[1]}-${heightRange[2]}'`;
+        result.feetMin = parseFloat(heightRange[1]);
+        result.feetMax = parseFloat(heightRange[2]);
+        result.feetAvg = (result.feetMin + result.feetMax) / 2;
+        return result;
+      }
+      const singleFeet = n.match(/(\d+(?:\.\d+)?)\s*(?:'|ft|feet)/);
+      if (singleFeet) {
+        result.type = 'HEIGHT';
+        result.token = `${singleFeet[1]}'`;
+        result.feetMin = parseFloat(singleFeet[1]);
+        result.feetMax = parseFloat(singleFeet[1]);
+        result.feetAvg = result.feetMin;
+        return result;
+      }
+      const inches = n.match(/(\d+(?:\.\d+)?)\s*(?:"|in|inch)/);
+      if (inches) {
+        result.type = 'HEIGHT';
+        const ft = parseFloat(inches[1]) / 12;
+        result.token = `${inches[1]}"`;
+        result.feetMin = ft;
+        result.feetMax = ft;
+        result.feetAvg = ft;
+        return result;
+      }
+      // Container like #10, 3 gal, 7g
+      const hash = n.match(/#\s?(\d+(?:\.\d+)?)/);
+      if (hash) {
+        result.type = 'CONTAINER';
+        result.token = `#${hash[1]}`;
+        result.gallons = parseFloat(hash[1]);
+        return result;
+      }
+      const gal = n.match(/(\d+(?:\.\d+)?)\s*(?:g|gal|gallon)s?/);
+      if (gal) {
+        result.type = 'CONTAINER';
+        result.token = `${gal[1]} gal`;
+        result.gallons = parseFloat(gal[1]);
+        return result;
+      }
+      return result;
+    };
+
     // Transform products for response (handle pricing based on user role)
     const transformedProducts = products.map(product => {
+      const sizeInfo = parseSizeFromName(product.name || '');
       const availableQuantity = product.inventory.reduce(
         (total, inv) => total + inv.quantity - inv.reservedQuantity,
         0
@@ -208,12 +322,12 @@ export async function GET(request: NextRequest) {
       const pricing = isWholesale && product.wholesalePrice
         ? {
             price: product.wholesalePrice,
-            originalPrice: product.price,
+            originalPrice: product.retailPrice || product.price,
             isWholesalePrice: true,
           }
         : {
-            price: product.salePrice || product.price,
-            originalPrice: product.salePrice ? product.price : null,
+            price: product.retailSalePrice || product.retailPrice || product.price,
+            originalPrice: product.retailSalePrice ? (product.retailPrice || product.price) : null,
             isWholesalePrice: false,
           };
 
@@ -223,7 +337,17 @@ export async function GET(request: NextRequest) {
         slug: product.slug,
         shortDescription: product.shortDescription,
         sku: product.sku,
+        // Stock flags for frontend list views
+        inStock: availableQuantity > 0,
+        stockLevel: availableQuantity,
+        sizeToken: sizeInfo.token,
+        sizeType: sizeInfo.type,
+        sizeGallons: sizeInfo.gallons,
+        sizeFeetMin: sizeInfo.feetMin,
+        sizeFeetMax: sizeInfo.feetMax,
         ...pricing,
+        retailPrice: product.retailPrice,
+        wholesalePrice: product.wholesalePrice,
         weight: product.weight,
         dimensions: product.dimensions,
         
@@ -243,6 +367,7 @@ export async function GET(request: NextRequest) {
         
         // Relations
         category: product.category,
+        supplier: product.supplier,
         primaryImage: product.images[0] || null,
         variantCount: product.variants.length,
         availableQuantity,
@@ -257,17 +382,52 @@ export async function GET(request: NextRequest) {
       };
     });
 
+    // Apply computed size filter if requested
+    let filtered = transformedProducts;
+    let computedTotal = totalCount;
+    if (sizeType || sizeRangeFeet) {
+      let minF = sizeMin;
+      let maxF = sizeMax;
+      if (!minF && !maxF && sizeRangeFeet) {
+        const m = sizeRangeFeet.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+        if (m) {
+          minF = parseFloat(m[1]);
+          maxF = parseFloat(m[2]);
+        }
+      }
+      filtered = transformedProducts.filter(p => {
+        if (sizeType === 'HEIGHT') {
+          if (minF === undefined && maxF === undefined) return true;
+          const v = typeof p.sizeFeetMin === 'number' ? (p.sizeFeetMax ? (p.sizeFeetMin + p.sizeFeetMax) / 2 : p.sizeFeetMin) : undefined;
+          if (v === undefined) return false;
+          if (minF !== undefined && v < (minF as number)) return false;
+          if (maxF !== undefined && v > (maxF as number)) return false;
+          return true;
+        }
+        if (sizeType === 'CONTAINER') {
+          if (minF === undefined && maxF === undefined) return true;
+          const g = p.sizeGallons as number | undefined;
+          if (g === undefined) return false;
+          if (minF !== undefined && g < (minF as number)) return false;
+          if (maxF !== undefined && g > (maxF as number)) return false;
+          return true;
+        }
+        return true;
+      });
+      computedTotal = filtered.length;
+    }
+
     // Calculate pagination info
-    const totalPages = Math.ceil(totalCount / limit);
+    const totalPages = Math.ceil((filtered ? filtered.length : totalCount) / limit);
     const hasNextPage = page < totalPages;
     const hasPreviousPage = page > 1;
 
     return NextResponse.json({
-      products: transformedProducts,
+      products: filtered,
       pagination: {
         page,
         limit,
-        totalCount,
+        totalCount: computedTotal,
         totalPages,
         hasNextPage,
         hasPreviousPage,
@@ -311,7 +471,7 @@ export async function POST(request: NextRequest) {
     const session = await getServerSession(authOptions);
 
     // Check authorization
-    if (!session?.user || !['ADMIN', 'MANAGER', 'INVENTORY_MANAGER'].includes(session.user.role)) {
+    if (!session?.user || !['ADMIN', 'INVENTORY_MANAGER'].includes(session.user.role)) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }

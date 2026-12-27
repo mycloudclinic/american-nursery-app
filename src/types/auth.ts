@@ -14,9 +14,13 @@ export type UserRole =
   
   // Staff roles
   | 'EMPLOYEE'                    // Sales Associate - view inventory, assist customers, process returns, manage pickup orders
-  | 'ADMIN'                       // Full control over app content, user management, order fulfillment, inventory, promotions, settings
-  | 'MANAGER'                     // Administrator/Manager role with full control
+  | 'MANAGER'                     // Manager - broad operational control short of system-level settings
+  | 'ADMIN'                       // Administrator - full system control including settings and security
   | 'INVENTORY_MANAGER'           // Manage product stock, update quantities, add products, track shipments
+  | 'ORDERING_MANAGER'            // Procurement - suppliers, purchase orders, receiving, landed costs
+  | 'ORDER_FULFILLMENT'           // Pick/pack/ship/pickup, labels, returns
+  | 'WHOLESALE_ACCOUNT_MANAGER'   // Manage wholesale accounts, approvals, quotes/projects
+  | 'CUSTOMER_SERVICE'            // Handle support, refunds, minor edits
   | 'CONTENT_CREATOR'             // Add/update gardening tips, plant care guides, blog posts, informational content
   | 'DELIVERY_DRIVER';            // Manage delivery routes, update order statuses, communicate with customers
 
@@ -35,15 +39,15 @@ export type ContactMethod = 'EMAIL' | 'PHONE' | 'SMS';
 // Extended user interface
 export interface ExtendedUser {
   id: string;
-  email: string;
+  email?: string | null;
   name?: string | null;
   image?: string | null;
   role: UserRole;
   businessName?: string | null;
   businessType?: BusinessType | null;
-  isActive: boolean;
-  loyaltyPoints: number;
-  totalSpent: number;
+  isActive?: boolean;
+  loyaltyPoints?: number;
+  totalSpent?: number;
   wholesaleStatus?: WholesaleStatus;
   wholesaleDiscount?: number | null;
   creditLimit?: number | null;
@@ -67,6 +71,7 @@ declare module 'next-auth' {
       accountManagerId?: string | null;
       department?: string | null;
       permissions?: any;
+      isActive?: boolean;
     } & DefaultSession['user'];
   }
 
@@ -80,6 +85,7 @@ declare module 'next-auth' {
     accountManagerId?: string | null;
     department?: string | null;
     permissions?: any;
+    isActive?: boolean;
   }
 }
 
@@ -170,8 +176,43 @@ export const PERMISSIONS = {
     'access_staff_tools',
     'process_transactions',
     'manage_local_orders',
+    'view_reports',
   ],
   
+  // Manager permissions (broad operational control)
+  MANAGER: [
+    'view_products',
+    'view_categories',
+    'add_products',
+    'edit_products',
+    'view_orders',
+    'manage_orders',
+    'update_order_status',
+    'view_customers',
+    'assist_customers',
+    'view_inventory',
+    'manage_inventory',
+    'update_quantities',
+    'track_shipments',
+    'track_mortality',
+    'manage_plant_lifecycle',
+    'update_plant_health',
+    'create_mortality_reports',
+    'manage_suppliers',
+    'reorder_products',
+    'adjust_stock_levels',
+    'manage_locations',
+    'view_inventory_reports',
+    'scan_barcodes',
+    'receive_shipments',
+    'track_incoming_shipments',
+    'manage_wholesale_accounts',
+    'view_wholesale_prices',
+    'view_reports',
+    'manage_users', // Allow managers to manage employee accounts
+    'user_management', // Allow managers to handle staff scheduling and management
+  ],
+
   // Inventory Manager permissions (manage stock, update quantities, add products, track shipments)
   INVENTORY_MANAGER: [
     'view_products',
@@ -197,6 +238,65 @@ export const PERMISSIONS = {
     'scan_barcodes',
     'receive_shipments',
     'track_incoming_shipments',
+    'view_reports',
+  ],
+
+  // Ordering Manager / Procurement permissions
+  ORDERING_MANAGER: [
+    'view_products',
+    'view_inventory',
+    'manage_suppliers',
+    'create_purchase_orders',
+    'view_purchase_orders',
+    'update_purchase_orders',
+    'receive_purchase_orders',
+    'record_landed_costs',
+    'forecast_demand',
+    'track_incoming_shipments',
+    'receive_shipments',
+    'view_inventory_reports',
+    'view_reports',
+  ],
+
+  // Order Fulfillment Specialist permissions
+  ORDER_FULFILLMENT: [
+    'view_orders',
+    'manage_orders',
+    'update_order_status',
+    'print_packing_slips',
+    'generate_shipping_labels',
+    'manage_returns',
+    'view_delivery_orders',
+    'prepare_pickup_orders',
+    'scan_barcodes',
+    'view_reports',
+  ],
+
+  // Wholesale Account Manager / Sales Rep permissions
+  WHOLESALE_ACCOUNT_MANAGER: [
+    'manage_wholesale_accounts',
+    'view_wholesale_prices',
+    'view_products',
+    'view_customers',
+    'view_orders',
+    'view_wholesale_orders',
+    'create_quotes',
+    'manage_projects',
+    'schedule_deliveries',
+    'contact_customers',
+    'view_reports',
+  ],
+
+  // Customer Service Representative permissions
+  CUSTOMER_SERVICE: [
+    'handle_customer_service',
+    'process_refunds',
+    'edit_customer_info',
+    'edit_orders',
+    'view_customers',
+    'view_orders',
+    'view_products',
+    'view_reports',
   ],
 
   // Delivery driver permissions (manage routes, update statuses, communicate with customers)
@@ -231,39 +331,9 @@ export const PERMISSIONS = {
     'update_plant_care_guides',
     'create_blog_posts',
     'manage_informational_content',
+    'view_reports',
   ],
   
-  // Manager permissions (Administrator/Manager with full control)
-  MANAGER: [
-    'view_products',
-    'add_products',
-    'edit_products',
-    'delete_products',
-    'view_orders',
-    'manage_orders',
-    'cancel_orders',
-    'view_customers',
-    'manage_customers',
-    'view_inventory',
-    'manage_inventory',
-    'track_mortality',
-    'manage_plant_lifecycle',
-    'manage_suppliers',
-    'view_reports',
-    'manage_staff',
-    'schedule_deliveries',
-    'manage_consultations',
-    'approve_returns',
-    'set_pricing',
-    'manage_promotions',
-    'view_analytics',
-    'manage_wholesale_accounts',
-    'approve_large_orders',
-    'full_order_fulfillment',
-    'manage_app_content',
-    'user_management',
-    'manage_settings',
-  ],
   
   // Admin permissions (full control over everything)
   ADMIN: [
@@ -273,6 +343,7 @@ export const PERMISSIONS = {
     'assign_permissions',
     'system_settings',
     'view_analytics',
+    'view_reports',
     'manage_categories',
     'manage_promotions',
     'manage_loyalty_program',
@@ -289,6 +360,7 @@ export const PERMISSIONS = {
     'manage_app_content',
     'user_management',
     'order_fulfillment',
+    'manage_orders',
     'inventory_control',
     'manage_all_settings',
   ],
@@ -314,9 +386,13 @@ export const ROLE_HIERARCHY: Record<UserRole, number> = {
   DELIVERY_DRIVER: 3,
   CONTENT_CREATOR: 3,
   EMPLOYEE: 4,
+  CUSTOMER_SERVICE: 4,
+  ORDER_FULFILLMENT: 4,
   INVENTORY_MANAGER: 5,
-  MANAGER: 6,
-  ADMIN: 7,
+  ORDERING_MANAGER: 5,
+  WHOLESALE_ACCOUNT_MANAGER: 5,
+  MANAGER: 5,
+  ADMIN: 6,
 };
 
 

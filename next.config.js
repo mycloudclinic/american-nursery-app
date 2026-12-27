@@ -2,6 +2,13 @@ const withPWA = require('next-pwa')({
   dest: 'public',
   register: true,
   skipWaiting: true,
+  // Disable PWA service-worker generation in dev so the precache scan
+  // doesn't trigger Watchpack EMFILE storms that break route compilation.
+  // PWA is still active for production builds.
+  disable: process.env.NODE_ENV === 'development',
+  fallbacks: {
+    document: '/offline'
+  },
   runtimeCaching: [
     {
       urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -145,9 +152,6 @@ const withPWA = require('next-pwa')({
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    appDir: true,
-  },
   images: {
     domains: ['localhost', 'your-domain.com'], // Add your image domains here
     formats: ['image/webp', 'image/avif'],
@@ -157,7 +161,7 @@ const nextConfig = {
     ignoreBuildErrors: false,
   },
   // Enable React strict mode for better development experience
-  reactStrictMode: true,
+  reactStrictMode: false,
   // Optimize for production builds
   swcMinify: true,
 };

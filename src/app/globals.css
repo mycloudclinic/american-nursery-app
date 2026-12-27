@@ -2,27 +2,265 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Milky Matcha — display/title font */
+@font-face {
+  font-family: 'Milky Matcha';
+  src: url('/fonts/MilkyMatcha.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Vast Shadow — Victorian slab serif with inline shadow effect */
+@font-face {
+  font-family: 'Vast Shadow';
+  src: url('/fonts/VastShadow-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* PWA and Mobile Optimizations */
+
+/* Safe Area Support for devices with notches */
+.safe-area-padding {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.safe-area-padding-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Touch-friendly interactions */
+@media (hover: none) {
+  .hover\\:scale-105:hover {
+    transform: none;
+  }
+  
+  .group:hover .group-hover\\:scale-105 {
+    transform: none;
+  }
+}
+
+/* Improved touch targets */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* PWA Loading States */
+.pwa-loading {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Smooth scrolling for iOS */
+html {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Hide scrollbars on mobile while keeping functionality */
+@media (max-width: 768px) {
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Pull-to-refresh prevention */
+body {
+  overscroll-behavior-y: contain;
+}
+
+/* PWA App-like appearance */
+.pwa-app {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Enhanced focus states for accessibility */
+.focus-visible\\:ring-enhanced:focus-visible {
+  outline: 2px solid rgb(59 130 246);
+  outline-offset: 2px;
+}
+
+/* Smooth transitions for mobile */
+.mobile-transition {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Card hover effects for touch devices */
+@media (hover: hover) {
+  .touch-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  }
+}
+
+/* Spring animations for better mobile feel */
+.spring-animation {
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Optimized text rendering */
+.optimized-text {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* PWA-specific styles */
+@media (display-mode: standalone) {
+  .pwa-only {
+    display: block;
+  }
+  
+  .browser-only {
+    display: none;
+  }
+  
+  /* Adjust for PWA status bar */
+  .pwa-header {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+@media not (display-mode: standalone) {
+  .pwa-only {
+    display: none;
+  }
+  
+  .browser-only {
+    display: block;
+  }
+}
+
+/* Loading skeletons */
+.skeleton {
+  background: linear-gradient(110deg, #f0f0f0 8%, #e0e0e0 18%, #f0f0f0 33%);
+  background-size: 200% 100%;
+  animation: skeleton-loading 1.5s infinite;
+}
+
+@keyframes skeleton-loading {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: calc(200% + 100px) 0;
+  }
+}
+
+/* Dark mode support for PWA */
+@media (prefers-color-scheme: dark) {
+  .dark-mode-auto {
+    color-scheme: dark;
+  }
+}
+
+/* Enhanced form inputs for mobile */
+.mobile-input {
+  font-size: 16px; /* Prevents zoom on iOS */
+}
+
+/* Optimized animations for reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .spring-animation,
+  .mobile-transition,
+  .skeleton {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@layer base {
+  /* Use local Flink fonts (already in public/fonts) to avoid external CDN 404s */
+  @font-face {
+    font-family: 'Flink';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/fonts/Flink-Bold.otf') format('opentype');
+  }
+  @font-face {
+    font-family: 'Flink';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('/fonts/Flink-Medium.otf') format('opentype');
+  }
+  @font-face {
+    font-family: 'Flink';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/Flink-Regular.otf') format('opentype');
+  }
+}
+
+@layer base {
+  /* Apply Flink family to headings to align with Apple-like HIG vibe */
+  h1, h2, h3, h4, h5, h6, .font-heading {
+    font-family: 'Flink', var(--font-open-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+  }
+}
+
 @layer base {
   :root {
-    --background: 0 0% 100%;
+    /* ────────────────────────────────────────────────────────────────────
+     * Page canvas — warm parchment cream that harmonizes with the
+     * Twinbrook Farms logo header (#f8ecdf). The body is intentionally
+     * one lightness step LIGHTER than the header so the sticky bar reads
+     * as a slightly denser "branded" material above an airier page —
+     * an Apple HIG pattern for warm toolbars.
+     *
+     *   header  → #f8ecdf  (hsl 31 64% 92%)  — set inline in Header.tsx
+     *   body    → #fbf4e8  (hsl 38 70% 95%)  — this token below
+     *   cards   → #ffffff   (--card, unchanged) — lift cleanly off the cream
+     *   popover → #ffffff   (--popover, unchanged) — modals/dropdowns stay crisp
+     * ──────────────────────────────────────────────────────────────────── */
+    --background: 38 70% 95%;
     --foreground: 240 10% 3.9%;
     --card: 0 0% 100%;
     --card-foreground: 240 10% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 3.9%;
-    --primary: 142 76% 36%;
-    --primary-foreground: 355.7 100% 97.3%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
+    /* Evergreen primary (#344C3D) */
+    --primary: 145 24% 25%;
+    --primary-foreground: 0 0% 98%;
+    /* Muted surfaces use Sage Hint/Mint (#BFCFBB) */
+    --secondary: 101 17% 77%;
+    --secondary-foreground: 145 24% 25%;
+    --muted: 101 17% 92%;
+    --muted-foreground: 115 11% 35%;
+    /* Accent uses Moss (#738A6E) */
+    --accent: 115 11% 49%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 72% 42%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 142 76% 36%;
+    --border: 101 17% 85%;
+    --input: 101 17% 85%;
+    /* Ring uses Sage (#8EA58C) for focus states */
+    --ring: 114 16% 60%;
     --radius: 0.5rem;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
@@ -38,19 +276,20 @@
     --card-foreground: 0 0% 98%;
     --popover: 240 10% 3.9%;
     --popover-foreground: 0 0% 98%;
-    --primary: 142 70% 45%;
-    --primary-foreground: 144 100% 6%;
-    --secondary: 240 3.7% 15.9%;
+    /* Slightly brighter Evergreen for dark */
+    --primary: 145 24% 35%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 101 17% 22%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
+    --muted: 101 17% 22%;
+    --muted-foreground: 101 12% 70%;
+    --accent: 115 11% 38%;
     --accent-foreground: 0 0% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 142 70% 45%;
+    --border: 101 17% 26%;
+    --input: 101 17% 26%;
+    --ring: 114 16% 60%;
   }
 }
 
@@ -61,4 +300,51 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Custom Date and Time Picker Styling - Emerald Theme */
+input[type="date"],
+input[type="time"] {
+  color-scheme: light;
+  accent-color: #10b981; /* Emerald-500 for selected items */
+}
+
+/* Override browser's default blue highlight with emerald */
+input[type="time"]::-webkit-datetime-edit-hour-field:focus,
+input[type="time"]::-webkit-datetime-edit-minute-field:focus,
+input[type="time"]::-webkit-datetime-edit-ampm-field:focus,
+input[type="date"]::-webkit-datetime-edit-year-field:focus,
+input[type="date"]::-webkit-datetime-edit-month-field:focus,
+input[type="date"]::-webkit-datetime-edit-day-field:focus {
+  background-color: #d1fae5; /* Emerald-100 */
+  color: #065f46; /* Emerald-800 */
+  outline: none;
+}
+
+/* Style the calendar and time picker dropdown - Emerald green */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  filter: invert(58%) sepia(65%) saturate(432%) hue-rotate(101deg) brightness(96%) contrast(91%);
+  opacity: 1;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  filter: invert(45%) sepia(81%) saturate(550%) hue-rotate(115deg) brightness(100%) contrast(91%);
+}
+
+/* Firefox date/time picker styling */
+input[type="date"]::-moz-calendar-picker-indicator,
+input[type="time"]::-moz-calendar-picker-indicator {
+  cursor: pointer;
+  filter: invert(58%) sepia(65%) saturate(432%) hue-rotate(101deg) brightness(96%) contrast(91%);
+}
+
+/* Custom focus ring for date/time inputs */
+input[type="date"]:focus,
+input[type="time"]:focus {
+  outline: none;
+  border-color: rgb(16 185 129);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
 }
