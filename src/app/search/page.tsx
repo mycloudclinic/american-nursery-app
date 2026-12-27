@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AdvancedSearch } from '@/components/search/AdvancedSearch';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -11,7 +11,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
  * Advanced search interface with comprehensive filtering and discovery features
  * Features: Intelligent search, faceted filtering, suggestions, recent searches
  */
-export default function SearchPage() {
+function SearchPageContent() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
 
@@ -21,5 +21,14 @@ export default function SearchPage() {
         <AdvancedSearch initialQuery={initialQuery} />
       </div>
     </AppLayout>
+  );
+}
+
+// useSearchParams() needs a Suspense boundary for the page to prerender.
+export default function SearchPage() {
+  return (
+    <Suspense fallback={null}>
+      <SearchPageContent />
+    </Suspense>
   );
 }
